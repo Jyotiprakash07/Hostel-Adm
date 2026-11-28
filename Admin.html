@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_blank">
+<meta charset="UTF-8">
+<title>PG Admissions — Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+body { margin:0; background:#fafafa; color:#111827; padding:20px; }
+.wrap { max-width:1100px; margin:0 auto; }
+.login { max-width:380px; margin:12vh auto; background:#fff; border:1px solid #e5e7eb; border-radius:20px; padding:30px; text-align:center; }
+h1 { font-size:22px; margin:0 0 6px; } p.sub { color:#9ca3af; font-size:13px; margin:0 0 18px; }
+input { width:100%; padding:12px 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:#f9fafb; outline:none; }
+input:focus { border-color:#111827; background:#fff; }
+button { border:none; cursor:pointer; border-radius:10px; font-weight:700; font-size:12px; padding:10px 14px; text-transform:uppercase; letter-spacing:.04em; background:#111827; color:#fff; }
+button:disabled { background:#9ca3af; cursor:not-allowed; }
+.hidden { display:none; }
+.top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+@media (max-width:700px) { .stats { grid-template-columns:repeat(2,1fr); } }
+.stat { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:14px; cursor:pointer; }
+.stat.on { border-color:#111827; }
+.stat b { display:block; font-size:24px; } .stat span { font-size:11px; color:#6b7280; text-transform:uppercase; font-weight:700; }
+.tools { display:flex; gap:10px; margin-bottom:14px; }
+.tablebox { background:#fff; border:1px solid #e5e7eb; border-radius:16px; overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; min-width:820px; }
+th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#9ca3af; padding:12px; border-bottom:1px solid #e5e7eb; background:#f9fafb; }
+td { padding:12px; border-bottom:1px solid #f3f4f6; vertical-align:top; }
+.pill { display:inline-block; padding:3px 10px; border-radius:9999px; font-size:11px; font-weight:700; }
+.Pending { background:#fef3c7; color:#92400e; } .Approved { background:#d1fae5; color:#065f46; } .Rejected { background:#fee2e2; color:#991b1b; }
+.ok { background:#059669; } .no { background:#dc2626; } .ghost { background:#f3f4f6; color:#111827; text-decoration:none; display:inline-block; }
+.muted { color:#6b7280; font-size:11px; }
+.err { color:#b91c1c; font-size:13px; margin-top:10px; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:12px 20px; border-radius:10px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login">
+  <h1>🛡️ Admin Login</h1>
+  <p class="sub">PG Admissions Desk</p>
+  <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password">
+  <button id="loginBtn" style="width:100%;margin-top:12px">Sign in</button>
+  <div id="loginErr" class="err"></div>
+</div>
+
+<div id="dash" class="wrap hidden">
+  <div class="top">
+    <div><h1>PG Admission Control Dashboard</h1><span class="muted">Approve or reject — the applicant is emailed automatically.</span></div>
+    <div><button id="refreshBtn">↻ Refresh</button> <button id="logoutBtn" class="ghost">Logout</button></div>
+  </div>
+  <div class="stats">
+    <div class="stat on" data-f="All"><b id="sAll">0</b><span>All</span></div>
+    <div class="stat" data-f="Pending"><b id="sPending">0</b><span>Pending</span></div>
+    <div class="stat" data-f="Approved"><b id="sApproved">0</b><span>Approved</span></div>
+    <div class="stat" data-f="Rejected"><b id="sRejected">0</b><span>Rejected</span></div>
+  </div>
+  <div class="tools"><input id="search" placeholder="Search name, email, phone or application no…"></div>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>App No</th><th>Applicant</th><th>Course / Marks</th><th>Room / Stay</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var token = sessionStorage.getItem('adm') || '', ALL = [], FILTER = 'All';
+function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+function toast(m) { var t = $('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(function () { t.classList.add('hidden'); }, 3500); }
+
+function enter() { $('loginView').classList.add('hidden'); $('dash').classList.remove('hidden'); load(); }
+function logout() { sessionStorage.removeItem('adm'); token = ''; location.reload(); }
+
+$('loginBtn').onclick = function () {
+  $('loginBtn').disabled = true; $('loginErr').textContent = '';
+  google.script.run.withSuccessHandler(function (r) {
+    $('loginBtn').disabled = false;
+    if (r.status === 'success') { token = r.token; sessionStorage.setItem('adm', token); enter(); }
+    else $('loginErr').textContent = r.message;
+  }).withFailureHandler(function (e) { $('loginBtn').disabled = false; $('loginErr').textContent = e.message; }).adminLogin($('pw').value);
+};
+$('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
+$('logoutBtn').onclick = logout;
+$('refreshBtn').onclick = load;
+$('search').oninput = render;
+Array.prototype.forEach.call(document.querySelectorAll('.stat'), function (s) {
+  s.onclick = function () {
+    FILTER = s.dataset.f;
+    Array.prototype.forEach.call(document.querySelectorAll('.stat'), function (x) { x.classList.toggle('on', x === s); });
+    render();
+  };
+});
+
+function load() {
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.status !== 'success') { if (/expired/i.test(r.message)) return logout(); return toast(r.message); }
+    ALL = r.rows; render();
+  }).withFailureHandler(function (e) { toast(e.message); }).adminList(token);
+}
+
+function render() {
+  var c = { All: ALL.length, Pending: 0, Approved: 0, Rejected: 0 };
+  ALL.forEach(function (a) { c[a.status] = (c[a.status] || 0) + 1; });
+  ['All', 'Pending', 'Approved', 'Rejected'].forEach(function (k) { $('s' + k).textContent = c[k] || 0; });
+  var q = $('search').value.toLowerCase();
+  var list = ALL.filter(function (a) {
+    if (FILTER !== 'All' && a.status !== FILTER) return false;
+    return !q || (a.name + a.email + a.phone + a.appNo).toLowerCase().indexOf(q) > -1;
+  });
+  if (!list.length) { $('rows').innerHTML = '<tr><td colspan="6" class="muted">No applications found.</td></tr>'; return; }
+  $('rows').innerHTML = list.map(function (a) {
+    var act = a.status === 'Pending'
+      ? '<button class="ok" data-a="Approved" data-id="' + esc(a.appNo) + '">Approve</button> <button class="no" data-a="Rejected" data-id="' + esc(a.appNo) + '">Reject</button> '
+      : '';
+    return '<tr><td><b>' + esc(a.appNo) + '</b><div class="muted">' + esc(a.timestamp) + '</div></td>' +
+      '<td><b>' + esc(a.name) + '</b><div class="muted">' + esc(a.email) + '<br>' + esc(a.phone) + '</div></td>' +
+      '<td>' + esc(a.degree) + '<div class="muted">' + esc(a.marks) + '</div></td>' +
+      '<td>' + esc(a.room) + '<div class="muted">' + esc(a.duration) + '</div></td>' +
+      '<td><span class="pill ' + esc(a.status) + '">' + esc(a.status) + '</span><div class="muted">' + esc(a.mail) + '</div>' +
+        (a.remarks ? '<div class="muted">“' + esc(a.remarks) + '”</div>' : '') + '</td>' +
+      '<td>' + act + '<a class="ghost" style="padding:10px 14px;border-radius:10px;font-size:12px;font-weight:700" target="_blank" rel="noopener" href="' + esc(a.url) + '">View</a></td></tr>';
+  }).join('');
+}
+
+$('rows').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-a]'); if (!b) return;
+  var action = b.dataset.a, id = b.dataset.id, remarks = '';
+  if (action === 'Rejected') { remarks = prompt('Reason for rejection (shown to applicant):', ''); if (remarks === null) return; }
+  else { remarks = prompt('Optional note for the applicant (e.g. Room 204, Block B):', '') ; if (remarks === null) return; }
+  b.disabled = true; b.textContent = '…';
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.status === 'success') { toast(action + ' — ' + r.mail); load(); }
+    else { toast(r.message); b.disabled = false; b.textContent = action === 'Approved' ? 'Approve' : 'Reject'; }
+  }).withFailureHandler(function (er) { toast(er.message); b.disabled = false; }).adminDecide(token, id, action, remarks);
+});
+
+if (token) enter();
+</script>
+</body>
+</html>
