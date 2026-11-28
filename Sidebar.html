@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 16px; margin: 0; background-color: #ffffff; color: #111827; }
+        .box { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; background-color: #f9fafb; margin-bottom: 16px; }
+        .title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; margin-bottom: 4px; }
+        .value { font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 10px; word-break: break-all; }
+        .btn-refresh { width: 100%; font-size: 12px; font-weight: 700; background-color: #ffffff; border: 1px solid #e5e7eb; padding: 10px; border-radius: 8px; cursor: pointer; color: #4b5563; margin-bottom: 12px; transition: background 0.15s; }
+        .btn-refresh:hover { background-color: #f3f4f6; }
+        .btn-approve { width: 100%; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background-color: #059669; border: none; padding: 14px; border-radius: 8px; color: #ffffff; cursor: pointer; transition: background 0.15s; box-shadow: 0 2px 4px rgba(5, 150, 105, 0.1); }
+        .btn-approve:hover { background-color: #047857; }
+        .btn-approve:disabled { background-color: #9ca3af; cursor: not-allowed; }
+        .btn-print { display: block; text-align: center; text-decoration: none; width: calc(100% - 2px); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background-color: #111827; border: 1px solid #111827; padding: 13px 0; border-radius: 8px; color: #ffffff; margin-top: 10px; }
+        .btn-print:hover { background-color: #1f2937; }
+        .status-badge { display: inline-block; font-size: 9px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; border: 1px solid #e5e7eb; background-color: #f3f4f6; }
+        .status-Approved { background-color: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+        .status-Pending { background-color: #fffbeb; color: #92400e; border-color: #fde68a; }
+    </style>
+</head>
+<body>
+
+    <button onclick="checkSelectedRow()" class="btn-refresh">🔄 Load Selected Row Details</button>
+
+    <div id="dataContainer" style="display: none;">
+        <div class="box">
+            <div class="title">Target Row Selected</div>
+            <div class="value" id="rowDisplay">#2</div>
+            
+            <div class="title">Student Applicant</div>
+            <div class="value" id="nameDisplay">-</div>
+            
+            <div class="title">Academic Merit / Track</div>
+            <div class="value" id="degreeDisplay">-</div>
+            
+            <div class="title">Room Specification</div>
+            <div class="value" id="roomDisplaySpec">-</div>
+
+            <div class="title">Allotment State</div>
+            <div style="margin-top: 4px;"><span id="statusBadge" class="status-badge">Pending</span></div>
+        </div>
+
+        <button id="approveBtn" onclick="executeApprove()" class="btn-approve">Approve Student & Send Email</button>
+        <a id="printBtn" href="#" target="_blank" class="btn-print" style="display: none;">🖨️ Open Allotment Letter</a>
+    </div>
+
+    <div id="messagePanel" style="font-size: 12px; color: #6b7280; text-align: center; padding-top: 20px;">
+        Click any data row in your Google Sheet, then click "Load Selected Row Details" above to start the approval flow.
+    </div>
+
+    <script>
+        var currentActiveRow = null;
+
+        function checkSelectedRow() {
+            document.getElementById('messagePanel').innerText = "Reading row parameters...";
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res.status === "error" || res.status === "empty") {
+                        document.getElementById('dataContainer').style.display = "none";
+                        document.getElementById('messagePanel').style.display = "block";
+                        document.getElementById('messagePanel').innerText = res.message;
+                        return;
+                    }
+                    
+                    currentActiveRow = res.rowNumber;
+                    document.getElementById('messagePanel').style.display = "none";
+                    document.getElementById('dataContainer').style.display = "block";
+                    
+                    document.getElementById('rowDisplay').innerText = "Row #" + res.rowNumber;
+                    document.getElementById('nameDisplay').innerText = res.name;
+                    document.getElementById('degreeDisplay').innerText = res.degree + " (" + res.marks + ")";
+                    document.getElementById('roomDisplaySpec').innerText = res.room;
+                    
+                    var badge = document.getElementById('statusBadge');
+                    badge.innerText = res.admStatus || "Pending";
+                    badge.className = "status-badge status-" + (res.admStatus || "Pending");
+                    
+                    var appBtn = document.getElementById('approveBtn');
+                    var prtBtn = document.getElementById('printBtn');
+                    
+                    if (res.admStatus === "Approved") {
+                        appBtn.disabled = true;
+                        appBtn.innerText = "Student Already Approved";
+                        prtBtn.style.display = "block";
+                        prtBtn.href = res.printUrl;
+                    } else {
+                        appBtn.disabled = false;
+                        appBtn.innerText = "Approve Student & Send Email";
+                        prtBtn.style.display = "none";
+                    }
+                })
+                .getSelectedRowDetails();
+        }
+
+        function executeApprove() {
+            if (!currentActiveRow) return;
+            var appBtn = document.getElementById('approveBtn');
+            appBtn.disabled = true;
+            appBtn.innerText = "Executing System Approval...";
+            
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    checkSelectedRow();
+                })
+                .approveStudent(currentActiveRow);
+        }
+    </script>
+</body>
+</html>
+
