@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_blank">
+<meta charset="UTF-8">
+<title>PG Admission & Housing Registration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background:#fafafa; color:#111827; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:20px; }
+.card { width:100%; max-width:540px; background:#fff; border:1px solid #e5e7eb; border-radius:24px; padding:32px; box-shadow:0 10px 25px -5px rgba(0,0,0,.05); }
+.badge { display:inline-flex; background:#f3f4f6; border:1px solid #e5e7eb; padding:4px 10px; border-radius:9999px; font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:.05em; margin-bottom:16px; }
+h1 { font-size:26px; font-weight:800; margin:0 0 6px; letter-spacing:-.025em; }
+.subtitle { color:#9ca3af; font-size:13px; margin:0 0 20px; line-height:1.4; }
+.tabs { display:flex; gap:8px; margin-bottom:22px; }
+.tab { flex:1; width:auto; margin:0; background:#f3f4f6; color:#6b7280; padding:10px; font-size:11px; }
+.tab.active { background:#111827; color:#fff; }
+.stack { display:flex; flex-direction:column; gap:18px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:480px) { .grid { grid-template-columns:1fr; } .card { padding:22px; } }
+label { display:block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#9ca3af; margin-bottom:6px; }
+input, select { width:100%; font-size:14px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:12px 16px; color:#111827; outline:none; transition:all .2s; }
+input:focus, select:focus { border-color:#111827; background:#fff; }
+button { border:none; cursor:pointer; width:100%; background:#111827; color:#fff; font-size:12px; font-weight:700; padding:16px; border-radius:12px; letter-spacing:.05em; text-transform:uppercase; margin-top:8px; }
+button:hover { background:#1f2937; }
+button:disabled { background:#9ca3af; cursor:not-allowed; }
+.hidden { display:none; }
+.panel { margin-top:22px; border-radius:16px; padding:20px; text-align:center; }
+.ok { background:#111827; color:#fff; }
+.err { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:13px; padding:12px 16px; border-radius:12px; }
+.appno { font-size:22px; font-weight:800; letter-spacing:.04em; margin:8px 0; }
+.small { font-size:11px; color:#9ca3af; line-height:1.5; margin:0; }
+a.btn { display:inline-block; margin-top:12px; background:#fff; color:#111827; padding:10px 18px; border-radius:10px; font-size:12px; font-weight:700; text-decoration:none; text-transform:uppercase; }
+.pill { display:inline-block; padding:4px 12px; border-radius:9999px; font-size:12px; font-weight:700; }
+.Pending { background:#fef3c7; color:#92400e; } .Approved { background:#d1fae5; color:#065f46; } .Rejected { background:#fee2e2; color:#991b1b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="badge">🔒 PG Secure Application Window</div>
+  <h1>PG Admission & Housing</h1>
+  <p class="subtitle">Apply for admission and hostel allotment, or track an existing application.</p>
+
+  <div class="tabs">
+    <button class="tab active" id="tabApply" type="button">Apply</button>
+    <button class="tab" id="tabTrack" type="button">Track Status</button>
+  </div>
+
+  <!-- APPLY -->
+  <div id="applyView">
+    <form id="pgForm" class="stack" novalidate>
+      <div class="grid">
+        <div><label>Full Legal Name</label><input type="text" id="name" required maxlength="80" placeholder="Rahul Sharma"></div>
+        <div><label>Mobile Number</label><input type="tel" id="phone" required maxlength="10" placeholder="9876543210"></div>
+      </div>
+      <div><label>Email Address (approval mail goes here)</label><input type="email" id="email" required maxlength="120" placeholder="you@gmail.com"></div>
+      <div class="grid">
+        <div><label>PG Degree Track</label>
+          <select id="degree">
+            <option value="Master of Computer Applications (MCA)">MCA</option>
+            <option value="M.Sc. Physics">M.Sc. Physics</option>
+            <option value="M.Tech Computer Science">M.Tech CSE</option>
+            <option value="MBA Executive">MBA</option>
+          </select></div>
+        <div><label>Graduation Marks (% / CGPA)</label><input type="text" id="marks" required maxlength="30" placeholder="84.5% or 8.7 CGPA"></div>
+      </div>
+      <div class="grid">
+        <div><label>Staying Duration</label>
+          <select id="duration">
+            <option value="1 Academic Year (10 Months)">1 Academic Year</option>
+            <option value="Full Course Duration (2 Years)">2 Full Years</option>
+            <option value="Extended Research Stay">Extended Stay</option>
+          </select></div>
+        <div><label>Room Type</label>
+          <select id="room">
+            <option value="Single Premium AC Room">Single Premium (AC)</option>
+            <option value="Double Sharing Room (AC)">Double Sharing (AC)</option>
+            <option value="Double Sharing Room (Non-AC)">Double Sharing (Non-AC)</option>
+            <option value="Triple Sharing Budget Room">Triple Budget (Non-AC)</option>
+          </select></div>
+      </div>
+      <div id="applyErr" class="err hidden"></div>
+      <button type="submit" id="applyBtn">Submit Application</button>
+    </form>
+
+    <div id="successPanel" class="panel ok hidden">
+      <div style="font-size:14px;font-weight:700">Application Submitted ✅</div>
+      <div class="appno" id="appNoOut"></div>
+      <p class="small">Save this number. A confirmation email has been sent. You'll get another email when the admin decides.</p>
+      <a class="btn" id="receiptLink" href="#" target="_blank" rel="noopener">🖨️ Print Receipt</a>
+    </div>
+  </div>
+
+  <!-- TRACK -->
+  <div id="trackView" class="hidden">
+    <form id="trackForm" class="stack">
+      <div><label>Application Number</label><input type="text" id="tAppNo" placeholder="PG2026-0001" required></div>
+      <div><label>Registered Mobile Number</label><input type="tel" id="tPhone" maxlength="10" required></div>
+      <div id="trackErr" class="err hidden"></div>
+      <button type="submit" id="trackBtn">Check Status</button>
+    </form>
+    <div id="trackResult" class="panel hidden" style="background:#f9fafb;border:1px solid #e5e7eb"></div>
+  </div>
+</div>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function show(el, on) { el.classList.toggle('hidden', !on); }
+function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+$('tabApply').onclick = function () { show($('applyView'), true); show($('trackView'), false); $('tabApply').classList.add('active'); $('tabTrack').classList.remove('active'); };
+$('tabTrack').onclick = function () { show($('applyView'), false); show($('trackView'), true); $('tabTrack').classList.add('active'); $('tabApply').classList.remove('active'); };
+
+$('pgForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  show($('applyErr'), false); show($('successPanel'), false);
+  var f = { name: $('name').value, email: $('email').value, phone: $('phone').value, degree: $('degree').value,
+            marks: $('marks').value, duration: $('duration').value, room: $('room').value };
+  if (f.name.trim().length < 3) return fail('Enter your full name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return fail('Enter a valid email address.');
+  if (!/^[6-9]\d{9}$/.test(f.phone.replace(/\D/g, '').slice(-10))) return fail('Enter a valid 10-digit mobile number.');
+  if (!f.marks.trim()) return fail('Enter your graduation marks.');
+
+  $('applyBtn').disabled = true; $('applyBtn').textContent = 'Submitting…';
+  google.script.run
+    .withSuccessHandler(function (res) {
+      $('applyBtn').disabled = false; $('applyBtn').textContent = 'Submit Application';
+      if (res && res.status === 'success') {
+        $('pgForm').reset();
+        $('appNoOut').textContent = res.appNo;
+        $('receiptLink').href = res.url;
+        show($('successPanel'), true);
+      } else fail(res ? res.message : 'Unknown error.');
+    })
+    .withFailureHandler(function (err) {
+      $('applyBtn').disabled = false; $('applyBtn').textContent = 'Submit Application';
+      fail(err.message || 'Connection problem. Try again.');
+    })
+    .submitApplication(f);
+});
+function fail(msg) { $('applyErr').textContent = msg; show($('applyErr'), true); }
+
+$('trackForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  show($('trackErr'), false); show($('trackResult'), false);
+  $('trackBtn').disabled = true; $('trackBtn').textContent = 'Checking…';
+  google.script.run
+    .withSuccessHandler(function (r) {
+      $('trackBtn').disabled = false; $('trackBtn').textContent = 'Check Status';
+      if (r.status !== 'success') { $('trackErr').textContent = r.message; show($('trackErr'), true); return; }
+      var h = '<div style="font-size:13px;color:#6b7280">Hello, <b>' + esc(r.name) + '</b></div>' +
+              '<div style="margin:10px 0"><span class="pill ' + esc(r.appStatus) + '">' + esc(r.appStatus) + '</span></div>';
+      if (r.remarks) h += '<p class="small">Note: ' + esc(r.remarks) + '</p>';
+      if (r.appStatus === 'Approved') h += '<a class="btn" style="background:#111827;color:#fff" target="_blank" rel="noopener" href="' + esc(r.url) + '">🖨️ Allotment Letter</a>';
+      else if (r.appStatus === 'Pending') h += '<a class="btn" style="background:#111827;color:#fff" target="_blank" rel="noopener" href="' + esc(r.url) + '">🖨️ Receipt</a>';
+      $('trackResult').innerHTML = h; show($('trackResult'), true);
+    })
+    .withFailureHandler(function (err) {
+      $('trackBtn').disabled = false; $('trackBtn').textContent = 'Check Status';
+      $('trackErr').textContent = err.message; show($('trackErr'), true);
+    })
+    .trackApplication($('tAppNo').value, $('tPhone').value);
+});
+</script>
+</body>
+</html>
